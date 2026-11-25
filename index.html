@@ -7186,7 +7186,10 @@ function addBot(text,module,extra){
 document.getElementById('chatForm').onsubmit=e=>{
   e.preventDefault();
   const input=document.getElementById('chatInput'), q=input.value.trim(); if(!q) return;
-  if(window.CourseAssistant && window.CourseAssistant.online){ input.value=''; window.CourseAssistant.ask(q); return; }
+  const sourceEl=document.getElementById('llmSource');
+  const source=sourceEl?sourceEl.value:'';
+  const browserModel=source==='deepseek'||source==='local'||source==='local270m'||source==='quotes';
+  if(window.CourseAssistant && (window.CourseAssistant.online || browserModel)){ input.value=''; window.CourseAssistant.ask(q); return; }
   addMessage(q,'user'); input.value='';
   const answer=answerFor(q);
   setTimeout(()=>{
@@ -9274,14 +9277,16 @@ restoreRoute();</script><script>// © 2026 Dennis Popov <dennis.popov@gmail.com>
     }).then(function (verified) {
       if (input) input.value = '';
       syncByokBar();
-      setStatus(
-        'DeepSeek · ' + ((verified && verified.model) || 'deepseek-flash'),
-        'online',
-        'ключ только в этой вкладке'
-      );
+      var modelName = (verified && verified.model) || 'deepseek-flash';
+      setStatus('DeepSeek · ' + modelName, 'online', 'ключ только в этой вкладке');
+      if (window.addBot) {
+        window.addBot('Ключ принят (' + modelName + '). Задайте вопрос внизу — ответит DeepSeek по лекциям курса. Ключ остаётся только в этой вкладке.', null);
+      }
     }).catch(function (error) {
       syncByokBar();
-      setStatus('ключ DeepSeek не подключён', 'offline', explainByokError(error).slice(0, 180));
+      var message = explainByokError(error);
+      setStatus('ключ DeepSeek не подключён', 'offline', message.slice(0, 180));
+      if (window.addBot) window.addBot(message, null);
     }).then(function () {
       state.byokBusy = false;
       if (button) button.disabled = false;
